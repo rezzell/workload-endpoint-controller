@@ -1,0 +1,24 @@
+apiVersion: workload.rezzell.com/v1alpha1
+kind: InstanceEndpointSet
+metadata:
+  name: fahclient
+  namespace: distributed-computing
+spec:
+  workloadRef:
+    kind: StatefulSet
+    name: fahclient
+  strategy:
+    mode: StaticCount
+    count: 3
+  serviceTemplate:
+    namePrefix: fahclient-web-
+    port: 7396
+    targetPort: 7396
+  routeTemplate:
+    namePrefix: fahclient-web-
+    baseHost: fahclient.apps.galleon.lab.rezzell.com
+    tlsTermination: edge
+    insecurePolicy: Redirect
+  cleanup:
+    deleteStale: true
+

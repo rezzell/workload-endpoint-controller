@@ -1,0 +1,7 @@
+namespace: workload-endpoint-controller
+
+resources:
+  - ../crd
+  - ../rbac
+  - ../manager
+
