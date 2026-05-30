@@ -1,0 +1,11 @@
+workload-endpoint-controller has been installed in namespace {{ .Release.Namespace }}.
+
+Security defaults:
+- The chart creates cluster-wide RBAC because the controller watches workload resources across namespaces.
+- The manager uses leader election and exposes health probes on :8081.
+
+To check deployment status:
+  kubectl get deploy -n {{ .Release.Namespace }} {{ include "workload-endpoint-controller.fullname" . }}
+
+To install a sample InstanceEndpointSet:
+  kubectl apply -f config/samples/workload_v1alpha1_instanceendpointset.yaml -n {{ .Release.Namespace }}

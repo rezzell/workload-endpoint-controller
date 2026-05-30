@@ -1,0 +1,25 @@
+schema: olm.package
+name: workload-endpoint-controller
+defaultChannel: alpha
+---
+schema: olm.channel
+package: workload-endpoint-controller
+name: alpha
+entries:
+  - name: workload-endpoint-controller.v0.1.0
+---
+schema: olm.channel
+package: workload-endpoint-controller
+name: stable
+entries:
+  - name: workload-endpoint-controller.v0.1.0
+---
+schema: olm.bundle
+name: workload-endpoint-controller.v0.1.0
+package: workload-endpoint-controller
+image: ghcr.io/rezzell/workload-endpoint-controller-bundle:v0.1.0
+properties:
+  - type: olm.package
+    value:
+      packageName: workload-endpoint-controller
+      version: 0.1.0

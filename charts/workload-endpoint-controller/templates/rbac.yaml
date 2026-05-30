@@ -1,0 +1,45 @@
+{{- if .Values.rbac.create }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "workload-endpoint-controller.fullname" . }}-manager
+  labels:
+    {{- include "workload-endpoint-controller.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "endpoints", "pods", "nodes", "services", "events"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["daemonsets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["route.openshift.io"]
+    resources: ["routes"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["workload.rezzell.com"]
+    resources: ["instanceendpointsets"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["workload.rezzell.com"]
+    resources: ["instanceendpointsets/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["workload.rezzell.com"]
+    resources: ["instanceendpointsets/status"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "workload-endpoint-controller.fullname" . }}-manager
+  labels:
+    {{- include "workload-endpoint-controller.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "workload-endpoint-controller.fullname" . }}-manager
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "workload-endpoint-controller.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

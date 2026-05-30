@@ -1,0 +1,198 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  annotations:
+    alm-examples: '[{"apiVersion":"workload.rezzell.com/v1alpha1","kind":"InstanceEndpointSet","metadata":{"name":"fahclient","namespace":"distributed-computing"},"spec":{"workloadRef":{"kind":"StatefulSet","name":"fahclient"},"strategy":{"mode":"StaticCount","count":3},"serviceTemplate":{"namePrefix":"fahclient-web-","port":7396,"targetPort":7396},"routeTemplate":{"namePrefix":"fahclient-web-","baseHost":"fahclient.apps.galleon.lab.rezzell.com","tlsTermination":"edge","insecurePolicy":"Redirect"},"cleanup":{"deleteStale":true}}}]'
+    capabilities: Basic Install
+    operators.operatorframework.io/builder: operator-sdk-v1.42.2
+    operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
+  name: workload-endpoint-controller.v0.1.0
+  namespace: placeholder
+spec:
+  apiservicedefinitions: {}
+  customresourcedefinitions:
+    owned:
+    - description: InstanceEndpointSet is the Schema for the instanceendpointsets API.
+      displayName: Instance Endpoint Set
+      kind: InstanceEndpointSet
+      name: instanceendpointsets.workload.rezzell.com
+      version: v1alpha1
+  description: Reconciles per-instance OpenShift Routes and Services for StatefulSet and DaemonSet workloads.
+  displayName: Workload Endpoint Controller
+  install:
+    spec:
+      clusterPermissions:
+      - serviceAccountName: controller-manager
+        rules:
+        - apiGroups:
+          - ""
+          resources:
+          - configmaps
+          - endpoints
+          - events
+          - nodes
+          - pods
+          - services
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
+        - apiGroups:
+          - apps
+          resources:
+          - daemonsets
+          - statefulsets
+          verbs:
+          - get
+          - list
+          - watch
+        - apiGroups:
+          - coordination.k8s.io
+          resources:
+          - leases
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
+        - apiGroups:
+          - route.openshift.io
+          resources:
+          - routes
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
+        - apiGroups:
+          - workload.rezzell.com
+          resources:
+          - instanceendpointsets
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
+        - apiGroups:
+          - workload.rezzell.com
+          resources:
+          - instanceendpointsets/finalizers
+          verbs:
+          - update
+        - apiGroups:
+          - workload.rezzell.com
+          resources:
+          - instanceendpointsets/status
+          verbs:
+          - get
+          - patch
+          - update
+      deployments:
+      - label:
+          app.kubernetes.io/managed-by: kustomize
+          app.kubernetes.io/name: workload-endpoint-controller
+          control-plane: controller-manager
+        name: workload-endpoint-controller-controller-manager
+        spec:
+          replicas: 1
+          selector:
+            matchLabels:
+              app.kubernetes.io/name: workload-endpoint-controller
+              control-plane: controller-manager
+          strategy: {}
+          template:
+            metadata:
+              annotations:
+                kubectl.kubernetes.io/default-container: manager
+              labels:
+                app.kubernetes.io/name: workload-endpoint-controller
+                control-plane: controller-manager
+            spec:
+              containers:
+              - args:
+                - --metrics-bind-address=:8080
+                - --health-probe-bind-address=:8081
+                - --leader-elect
+                command:
+                - /manager
+                image: ghcr.io/rezzell/workload-endpoint-controller:v0.1.0
+                livenessProbe:
+                  httpGet:
+                    path: /healthz
+                    port: 8081
+                  initialDelaySeconds: 15
+                  periodSeconds: 20
+                name: manager
+                ports:
+                - containerPort: 8080
+                  name: metrics
+                  protocol: TCP
+                - containerPort: 8081
+                  name: health
+                  protocol: TCP
+                readinessProbe:
+                  httpGet:
+                    path: /readyz
+                    port: 8081
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                resources:
+                  limits:
+                    cpu: 500m
+                    ephemeral-storage: 128Mi
+                    memory: 256Mi
+                  requests:
+                    cpu: 10m
+                    ephemeral-storage: 64Mi
+                    memory: 128Mi
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+                  readOnlyRootFilesystem: true
+              securityContext:
+                runAsNonRoot: true
+                seccompProfile:
+                  type: RuntimeDefault
+              serviceAccountName: controller-manager
+              terminationGracePeriodSeconds: 10
+    strategy: deployment
+  installModes:
+  - supported: true
+    type: OwnNamespace
+  - supported: true
+    type: SingleNamespace
+  - supported: true
+    type: MultiNamespace
+  - supported: true
+    type: AllNamespaces
+  keywords:
+  - workload-endpoint-controller
+  - routes
+  - openshift
+  links:
+  - name: Workload Endpoint Controller
+    url: https://github.com/rezzell/workload-endpoint-controller
+  maintainers:
+  - email: oss@rezzell.com
+    name: Workload Endpoint Controller Maintainers
+  maturity: alpha
+  minKubeVersion: 1.30.0
+  provider:
+    name: workload-endpoint-controller
+    url: https://github.com/rezzell/workload-endpoint-controller
+  version: 0.1.0

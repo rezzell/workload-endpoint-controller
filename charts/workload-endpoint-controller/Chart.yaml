@@ -1,0 +1,17 @@
+apiVersion: v2
+name: workload-endpoint-controller
+description: Reconciles per-instance OpenShift Routes and Services for StatefulSet and DaemonSet workloads.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/rezzell/workload-endpoint-controller
+sources:
+  - https://github.com/rezzell/workload-endpoint-controller
+keywords:
+  - routes
+  - operator
+  - openshift
+maintainers:
+  - name: Workload Endpoint Controller Maintainers
+    email: oss@rezzell.com
