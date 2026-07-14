@@ -4,7 +4,18 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'operator-v*'
+      - 'olm-v*'
+      - 'helm-v*'
   pull_request:
+  workflow_dispatch:
+    inputs:
+      project_version:
+        description: 'Optional Sonar project version/new-code baseline (example: 0.1.0)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -38,6 +49,40 @@ jobs:
           echo "organization=${organization}" >> "${GITHUB_OUTPUT}"
           echo "project_key=${project_key}" >> "${GITHUB_OUTPUT}"
 
+      - name: Resolve SonarCloud scanner args
+        id: sonar-args
+        env:
+          PROJECT_VERSION_INPUT: ${{ inputs.project_version }}
+        run: |
+          set -euo pipefail
+
+          args=(
+            "-Dsonar.organization=${{ steps.sonar-identifiers.outputs.organization }}"
+            "-Dsonar.projectKey=${{ steps.sonar-identifiers.outputs.project_key }}"
+            "-Dsonar.go.coverage.reportPaths=cover.out"
+            "-Dsonar.qualitygate.wait=true"
+            "-Dsonar.qualitygate.timeout=300"
+          )
+
+          project_version="${PROJECT_VERSION_INPUT:-}"
+          if [[ -z "${project_version}" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            case "${GITHUB_REF_NAME}" in
+              operator-v*) project_version="${GITHUB_REF_NAME#operator-v}" ;;
+              olm-v*) project_version="${GITHUB_REF_NAME#olm-v}" ;;
+              helm-v*) project_version="${GITHUB_REF_NAME#helm-v}" ;;
+            esac
+          fi
+
+          if [[ -n "${project_version}" ]]; then
+            args+=("-Dsonar.projectVersion=${project_version}")
+          fi
+
+          {
+            echo "args<<EOF"
+            printf '%s\n' "${args[@]}"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
       - name: Run unit tests with coverage
         env:
           GOCACHE: /tmp/workload-go-build-cache
@@ -48,13 +93,7 @@ jobs:
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@55e44800a8f495208cce6e4e82f5dedb45fcf0ef # v7.2.0
         with:
-          args: >
-            -Dsonar.organization=${{ steps.sonar-identifiers.outputs.organization }}
-            -Dsonar.projectKey=${{ steps.sonar-identifiers.outputs.project_key }}
-            -Dsonar.go.coverage.reportPaths=cover.out
-            -Dsonar.qualitygate.wait=true
-            -Dsonar.qualitygate.timeout=300
-            -Dsonar.projectVersion=${{ github.ref_name }}
+          args: ${{ steps.sonar-args.outputs.args }}
 
       - name: Skip scan when SONAR_TOKEN is unset
         if: ${{ env.SONAR_TOKEN == '' }}
