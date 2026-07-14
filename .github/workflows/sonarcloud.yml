@@ -6,8 +6,6 @@ on:
       - main
     tags:
       - 'operator-v*'
-      - 'olm-v*'
-      - 'helm-v*'
   pull_request:
   workflow_dispatch:
     inputs:
@@ -68,8 +66,6 @@ jobs:
           if [[ -z "${project_version}" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
             case "${GITHUB_REF_NAME}" in
               operator-v*) project_version="${GITHUB_REF_NAME#operator-v}" ;;
-              olm-v*) project_version="${GITHUB_REF_NAME#olm-v}" ;;
-              helm-v*) project_version="${GITHUB_REF_NAME#helm-v}" ;;
             esac
           fi
 
