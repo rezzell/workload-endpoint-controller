@@ -1,0 +1,61 @@
+name: SonarCloud
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: SonarCloud Scan
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Resolve SonarCloud identifiers
+        id: sonar-identifiers
+        env:
+          SONAR_ORGANIZATION_VAR: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY_VAR: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          organization="${SONAR_ORGANIZATION_VAR:-${GITHUB_REPOSITORY_OWNER}}"
+          project_key="${SONAR_PROJECT_KEY_VAR:-${GITHUB_REPOSITORY//\//_}}"
+          echo "organization=${organization}" >> "${GITHUB_OUTPUT}"
+          echo "project_key=${project_key}" >> "${GITHUB_OUTPUT}"
+
+      - name: Run unit tests with coverage
+        env:
+          GOCACHE: /tmp/workload-go-build-cache
+          GOMODCACHE: /tmp/workload-go-mod-cache
+        run: make test-cover
+
+      - name: SonarCloud scan
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@55e44800a8f495208cce6e4e82f5dedb45fcf0ef # v7.2.0
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.sonar-identifiers.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar-identifiers.outputs.project_key }}
+            -Dsonar.go.coverage.reportPaths=cover.out
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+            -Dsonar.projectVersion=${{ github.ref_name }}
+
+      - name: Skip scan when SONAR_TOKEN is unset
+        if: ${{ env.SONAR_TOKEN == '' }}
+        run: echo "SONAR_TOKEN is not configured; skipping SonarCloud scan."

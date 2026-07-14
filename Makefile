@@ -46,6 +46,10 @@ vet:
 test:
 	go test ./...
 
+.PHONY: test-cover
+test-cover:
+	go test ./... -covermode=atomic -coverprofile=cover.out
+
 .PHONY: build
 build:
 	go build -o bin/manager main.go
