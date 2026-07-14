@@ -1,14 +1,12 @@
 name: SonarCloud
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - 'operator-v*'
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
     inputs:
+      runner_json:
+        description: JSON encoded runner selection from choose-runner
+        required: true
+        type: string
       project_version:
         description: 'Optional Sonar project version/new-code baseline (example: 0.1.0)'
         required: false
@@ -20,9 +18,16 @@ permissions:
 
 jobs:
   scan:
-    name: SonarCloud Scan
-    runs-on: ubuntu-latest
+    name: scan
+    runs-on: ${{ fromJson(inputs.runner_json) }}
+    container:
+      image: golang:1.26.0
     env:
+      HOME: /tmp/workload-home
+      XDG_CACHE_HOME: /tmp/workload-cache
+      GOCACHE: /tmp/workload-go-build-cache
+      GOMODCACHE: /tmp/workload-go-mod-cache
+      GOFLAGS: -buildvcs=false
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - name: Checkout
@@ -30,11 +35,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version-file: go.mod
-          check-latest: true
+      - name: Prepare cache directories
+        run: mkdir -p /tmp/workload-home /tmp/workload-cache /tmp/workload-go-build-cache /tmp/workload-go-mod-cache
 
       - name: Resolve SonarCloud identifiers
         id: sonar-identifiers
@@ -80,15 +82,25 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
       - name: Run unit tests with coverage
-        env:
-          GOCACHE: /tmp/workload-go-build-cache
-          GOMODCACHE: /tmp/workload-go-mod-cache
         run: make test-cover
+
+      - name: Install unzip
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            if command -v sudo >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y unzip
+            else
+              apt-get update
+              apt-get install -y unzip
+            fi
+          fi
 
       - name: SonarCloud scan
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@55e44800a8f495208cce6e4e82f5dedb45fcf0ef # v7.2.0
         with:
+          scannerVersion: 8.1.0.6389
           args: ${{ steps.sonar-args.outputs.args }}
 
       - name: Skip scan when SONAR_TOKEN is unset

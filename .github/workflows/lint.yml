@@ -1,0 +1,55 @@
+name: Lint
+
+on:
+  workflow_call:
+    inputs:
+      runner_json:
+        description: JSON encoded runner selection from choose-runner
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ${{ fromJson(inputs.runner_json) }}
+    container:
+      image: golang:1.26.0
+    env:
+      HOME: /tmp/workload-home
+      XDG_CACHE_HOME: /tmp/workload-cache
+      GOCACHE: /tmp/workload-go-build-cache
+      GOMODCACHE: /tmp/workload-go-mod-cache
+      GOFLAGS: -buildvcs=false
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Prepare cache directories
+        run: mkdir -p /tmp/workload-home /tmp/workload-cache /tmp/workload-go-build-cache /tmp/workload-go-mod-cache
+
+      - name: Cache Go build and module directories
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            /tmp/workload-go-build-cache
+            /tmp/workload-go-mod-cache
+          key: ${{ runner.os }}-go-lint-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-lint-
+
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [[ -n "${unformatted}" ]]; then
+            echo "${unformatted}"
+            exit 1
+          fi
+
+      - name: Run vet
+        run: make vet
+
+      - name: Build
+        run: make build

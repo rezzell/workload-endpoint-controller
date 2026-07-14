@@ -57,4 +57,3 @@ func TestUpsertCondition(t *testing.T) {
 		t.Fatalf("expected updated status true, got %s", out[0].Status)
 	}
 }
-
