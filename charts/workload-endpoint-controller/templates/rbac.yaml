@@ -7,8 +7,14 @@ metadata:
     {{- include "workload-endpoint-controller.labels" . | nindent 4 }}
 rules:
   - apiGroups: [""]
-    resources: ["configmaps", "endpoints", "pods", "nodes", "services", "events"]
+    resources: ["configmaps", "endpoints", "services"]
     verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
   - apiGroups: ["apps"]
     resources: ["daemonsets", "statefulsets"]
     verbs: ["get", "list", "watch"]

@@ -20,6 +20,9 @@ jobs:
   scan:
     name: scan
     runs-on: ${{ fromJson(inputs.runner_json) }}
+    defaults:
+      run:
+        shell: bash
     container:
       image: golang:1.26.0
     env:

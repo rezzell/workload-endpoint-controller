@@ -18,7 +18,7 @@ on:
       push_artifacts:
         description: 'Push/sign image'
         required: false
-        default: true
+        default: false
         type: boolean
       force_release:
         description: 'Bypass path guard and release anyway'
@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 2
 
       - name: Detect operator component changes
         id: changes
@@ -51,11 +53,11 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" || true)"
-          if [[ -z "${CHANGED_FILES}" ]]; then
-            CHANGED_FILES="$(git show --name-only --pretty='' "$GITHUB_SHA" || true)"
+          if git rev-parse --verify --quiet "$GITHUB_SHA^1" >/dev/null; then
+            CHANGED_FILES="$(git diff --name-only "$GITHUB_SHA^1" "$GITHUB_SHA")"
+          else
+            CHANGED_FILES="$(git ls-tree -r --name-only "$GITHUB_SHA")"
           fi
-
           echo "Changed files:"
           echo "${CHANGED_FILES}"
 
@@ -98,8 +100,8 @@ jobs:
             VERSION="${INPUT_VERSION}"
           fi
 
-          if [[ -z "${VERSION}" ]]; then
-            echo "version is required"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected version X.Y.Z"
             exit 1
           fi
 
@@ -109,6 +111,7 @@ jobs:
 
           {
             echo "version=${VERSION}"
+            echo "repository=${REGISTRY}/${REPOSITORY}"
             echo "image=${IMAGE}"
           } >> "$GITHUB_OUTPUT"
 
@@ -167,7 +170,7 @@ jobs:
         if: steps.changes.outputs.should_release == 'true' && (github.event_name == 'push' || inputs.push_artifacts)
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-name: ${{ steps.meta.outputs.image }}
+          subject-name: ${{ steps.meta.outputs.repository }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
@@ -180,4 +183,4 @@ jobs:
         env:
           COSIGN_EXPERIMENTAL: "1"
         run: |
-          cosign sign --yes "${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}"
+          cosign sign --yes "${{ steps.meta.outputs.repository }}@${{ steps.build.outputs.digest }}"

@@ -31,16 +31,14 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: manager
-          image: "{{ .Values.image.repository }}:{{ default .Chart.AppVersion .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ default (printf "v%s" .Chart.AppVersion) .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - /manager
           args:
             - --metrics-bind-address=:8080
             - --health-probe-bind-address=:8081
-            {{- if .Values.leaderElection.enabled }}
-            - --leader-elect
-            {{- end }}
+            - --leader-elect={{ .Values.leaderElection.enabled }}
           ports:
             - name: metrics
               containerPort: 8080
