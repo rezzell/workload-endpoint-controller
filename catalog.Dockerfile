@@ -3,6 +3,9 @@ FROM golang:1.26 AS builder
 WORKDIR /build
 RUN go mod init catalog-build && \
     go mod edit -require=github.com/go-openapi/swag/yamlutils@v0.27.1 \
+        -require=github.com/go-git/go-git/v5@v5.19.2 \
+        -require=github.com/klauspost/compress@v1.20.2 \
+        -require=google.golang.org/grpc@v1.83.2 \
         -require=github.com/operator-framework/operator-registry@v1.74.0 \
         -require=golang.org/x/crypto@v0.62.0 \
         -require=golang.org/x/net@v0.65.0 \
