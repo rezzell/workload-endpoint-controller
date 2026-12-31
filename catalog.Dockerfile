@@ -10,7 +10,8 @@ RUN go mod init catalog-build && \
         -require=github.com/go-jose/go-jose/v4@v4.1.6 && \
     CGO_ENABLED=0 go build -tags containers_image_openpgp -mod=mod -trimpath -o /bin/opm github.com/operator-framework/operator-registry/cmd/opm
 
-RUN mkdir -m 1777 /cache
+COPY catalog /configs
+RUN /bin/opm serve /configs --cache-dir=/cache --cache-only
 
 FROM scratch
 COPY --from=builder --chown=65532:65532 /cache /tmp/cache
