@@ -23,7 +23,7 @@ on:
       push_artifacts:
         description: 'Push/sign bundle and catalog images'
         required: false
-        default: true
+        default: false
         type: boolean
       force_release:
         description: 'Bypass path guard and release anyway'
@@ -46,6 +46,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 2
 
       - name: Detect OLM component changes
         id: changes
@@ -58,11 +60,11 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" || true)"
-          if [[ -z "${CHANGED_FILES}" ]]; then
-            CHANGED_FILES="$(git show --name-only --pretty='' "$GITHUB_SHA" || true)"
+          if git rev-parse --verify --quiet "$GITHUB_SHA^1" >/dev/null; then
+            CHANGED_FILES="$(git diff --name-only "$GITHUB_SHA^1" "$GITHUB_SHA")"
+          else
+            CHANGED_FILES="$(git ls-tree -r --name-only "$GITHUB_SHA")"
           fi
-
           echo "Changed files:"
           echo "${CHANGED_FILES}"
 
@@ -70,7 +72,7 @@ jobs:
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
-              bundle/*|catalog/*|config/manifests/*|config/manager/*|config/rbac/*|config/default/*|config/crd/*|config/samples/*|PROJECT|Makefile)
+              bundle.Dockerfile|catalog.Dockerfile|config/scorecard/*|bundle/*|catalog/*|config/manifests/*|config/manager/*|config/rbac/*|config/default/*|config/crd/*|config/samples/*|PROJECT|Makefile)
                 SHOULD_RELEASE=true
                 break
                 ;;
@@ -105,8 +107,8 @@ jobs:
             VERSION="${INPUT_VERSION}"
           fi
 
-          if [[ -z "${VERSION}" ]]; then
-            echo "version is required"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected version X.Y.Z"
             exit 1
           fi
 

@@ -20,10 +20,13 @@ fi
 
 echo "Triggering dry-run workflows for ${REPO} version ${VERSION}"
 
+REF="${REF:-$(git branch --show-current)}"
+: "${REF:?Set REF to a pushed branch}"
+
 dispatch() {
   local workflow="$1"
   echo "--- dispatch ${workflow} ---"
-  gh workflow run "$workflow" \
+  gh workflow run "$workflow" --ref "$REF" \
     --repo "$REPO" \
     -f version="$VERSION" \
     -f push_artifacts=false \
@@ -31,9 +34,9 @@ dispatch() {
   return 0
 }
 
-dispatch ".github/workflows/release-operator.yml"
-dispatch ".github/workflows/release-olm.yml"
-dispatch ".github/workflows/release-helm.yml"
+dispatch "release-operator.yml"
+dispatch "release-olm.yml"
+dispatch "release-helm.yml"
 
 echo "Dry-run dispatch complete"
 echo "Check runs with: gh run list --repo ${REPO} --limit 20"

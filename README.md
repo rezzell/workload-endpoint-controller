@@ -27,4 +27,4 @@ make install-bundle
 
 `dist/install.yaml` is the bundle consumed by GitOps repos.
 
-For operator, OLM, and Helm release workflows, see [RELEASING.md](/Users/russell/src/workload-endpoint-controller/RELEASING.md).
+For operator, OLM, and Helm release workflows, see [RELEASING.md](RELEASING.md).

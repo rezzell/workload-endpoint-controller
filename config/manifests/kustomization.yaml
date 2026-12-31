@@ -4,3 +4,4 @@ resources:
 - bases/workload-endpoint-controller.clusterserviceversion.yaml
 - ../default
 - ../samples
+- ../scorecard

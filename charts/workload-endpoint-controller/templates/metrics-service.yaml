@@ -10,7 +10,7 @@ spec:
   selector:
     {{- include "workload-endpoint-controller.selectorLabels" . | nindent 4 }}
   ports:
-    - name: https
+    - name: http
       port: {{ .Values.metrics.service.port }}
       targetPort: 8080
       protocol: TCP
