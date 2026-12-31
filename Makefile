@@ -119,10 +119,10 @@ OPM_SHA256 ?= $(OPM_SHA256_$(OPM_VERSION_KEY)_$(HOST_OS)_$(HOST_ARCH))
 
 define download-tool
 	@set -e; test -n "$(2)"; \
-	tmp=$(mktemp "$@.XXXXXX"); trap 'rm -f "$tmp"' EXIT; \
-	curl -fsSL --retry 3 "$(1)" -o "$tmp"; \
-	echo "$(2)  $tmp" | shasum -a 256 -c -; \
-	chmod +x "$tmp"; mv "$tmp" "$@"
+	tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	curl -fsSL --retry 3 "$(1)" -o "$$tmp"; \
+	echo "$(2)  $$tmp" | shasum -a 256 -c -; \
+	chmod +x "$$tmp"; mv "$$tmp" "$@"
 endef
 
 .PHONY: operator-sdk opm
