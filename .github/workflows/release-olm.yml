@@ -157,7 +157,10 @@ jobs:
           trap 'docker logs "$id"; docker rm -f "$id"' EXIT
           port="$(docker port "$id" 50051/tcp | cut -d: -f2)"
           for _ in {1..30}; do
-            if curl --http2-prior-knowledge -s -o /dev/null "http://127.0.0.1:$port/"; then
+            # An empty protobuf request has a five-byte gRPC frame header.
+            if printf '\0\0\0\0\0' | curl --http2-prior-knowledge -fs --max-time 3 \
+                -H 'content-type: application/grpc' -H 'te: trailers' --data-binary @- \
+                "http://127.0.0.1:$port/api.Registry/ListPackages" | grep -aFq workload-endpoint-controller; then
               exit 0
             fi
             sleep 1
