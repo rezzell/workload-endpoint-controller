@@ -160,7 +160,7 @@ jobs:
             # An empty protobuf request has a five-byte gRPC frame header.
             if printf '\0\0\0\0\0' | curl --http2-prior-knowledge -fs --max-time 3 \
                 -H 'content-type: application/grpc' -H 'te: trailers' --data-binary @- \
-                "http://127.0.0.1:$port/api.Registry/ListPackages" | grep -aFq workload-endpoint-controller; then
+                "http://127.0.0.1:$port/api.Registry/ListPackages" | grep -aF workload-endpoint-controller >/dev/null; then
               exit 0
             fi
             sleep 1
